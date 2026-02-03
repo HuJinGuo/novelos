@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NovelOS</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#6366F1", // Indigo-500 equivalent from prototypes (sometimes varied, settling on Indigo)
+              "primary-glow": "#818cf8",
+              "background-light": "#f6f6f8",
+              "background-dark": "#0f0e17", // Consistent dark bg
+              "surface-dark": "#1a1926",
+              "surface-highlight": "#2a283e",
+              "text-secondary": "#9492a8",
+              "text-body": "#c4c2e0",
+              accent: "#06b6d4", // Cyan
+              warning: "#f59e0b",
+              success: "#10b981",
+              info: "#3b82f6"
+            },
+            fontFamily: {
+              display: ["Inter", "Noto Sans SC", "sans-serif"],
+              body: ["Inter", "Noto Sans SC", "sans-serif"],
+              mono: ["JetBrains Mono", "monospace"],
+              serif: ["Noto Serif SC", "serif"],
+            },
+            animation: {
+              "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+              "cursor-blink": "blink 1s step-end infinite",
+              "shimmer": "shimmer 2s infinite"
+            },
+            keyframes: {
+              blink: {
+                "0%, 100%": { opacity: "1" },
+                "50%": { opacity: "0" },
+              },
+              shimmer: {
+                '0%': { transform: 'translateX(-100%)' },
+                '100%': { transform: 'translateX(100%)' },
+              }
+            },
+            boxShadow: {
+               'glow': '0 0 15px rgba(99, 102, 241, 0.5)',
+               'book': '0 20px 50px -12px rgba(0, 0, 0, 0.8)',
+            }
+          },
+        },
+      };
+    </script>
+    <style>
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0f0e17;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #2a283e;
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #6366F1;
+      }
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "d3": "https://esm.sh/d3@^7.9.0",
+    "recharts": "https://esm.sh/recharts@^3.7.0",
+    "lucide-react": "https://esm.sh/lucide-react@^0.563.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-background-dark text-white font-display overflow-hidden selection:bg-primary/30">
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
