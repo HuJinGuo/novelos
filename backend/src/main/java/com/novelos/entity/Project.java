@@ -1,19 +1,21 @@
 package com.novelos.entity;
 
 import java.time.LocalDateTime;
-
 import lombok.Data;
 
 @Data
 public class Project {
     private Long id;
     private String title;
-    // INIT, PLANNED, WRITING, EDITING, FINAL_REVIEW, DONE
     private String status;
-    private Long currentPlannerVersionId;
+    private Long currentWorldVersionId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    // Transient field for API response
+    private String currentPlanContent;
+
+    // Explicit Getters/Setters for compatibility
     public Long getId() {
         return id;
     }
@@ -38,12 +40,12 @@ public class Project {
         this.status = status;
     }
 
-    public Long getCurrentPlannerVersionId() {
-        return currentPlannerVersionId;
+    public Long getCurrentWorldVersionId() {
+        return currentWorldVersionId;
     }
 
-    public void setCurrentPlannerVersionId(Long currentPlannerVersionId) {
-        this.currentPlannerVersionId = currentPlannerVersionId;
+    public void setCurrentWorldVersionId(Long currentWorldVersionId) {
+        this.currentWorldVersionId = currentWorldVersionId;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -61,9 +63,6 @@ public class Project {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
-
-    // Transient field for API response
-    private String currentPlanContent;
 
     public String getCurrentPlanContent() {
         return currentPlanContent;

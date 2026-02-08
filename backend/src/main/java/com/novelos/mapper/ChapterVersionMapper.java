@@ -6,8 +6,8 @@ import java.util.List;
 
 @Mapper
 public interface ChapterVersionMapper {
-    @Insert("INSERT INTO chapter_versions (chapter_id, content, summary, version_number, planner_version_id, created_at) VALUES (#{chapterId}, #{content}, #{summary}, #{versionNumber}, #{plannerVersionId}, NOW())")
-    @Options(useGeneratedKeys = true, keyProperty = "id")
+    @Insert("INSERT INTO chapter_versions (id, chapter_id, content, summary, version_number, created_at) " +
+            "VALUES (#{id}, #{chapterId}, #{content}, #{summary}, #{versionNumber}, NOW())")
     int insert(ChapterVersion version);
 
     @Select("SELECT * FROM chapter_versions WHERE chapter_id = #{chapterId} ORDER BY version_number DESC")

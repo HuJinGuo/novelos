@@ -21,61 +21,80 @@ export enum RunningScenario {
 export interface Character {
     id: string;
     name: string;
-    role: string;
-    avatar_keywords: string;
     archetype: string;
-    personality_tags: string[];
-    skills: string[];
-    background: string;
-    goal: string;
+    avatar_prompt: string;
+    psychology: {
+        surface_goal: string;
+        true_desire: string;
+        fear: string;
+    };
+    signature_ability: string;
 }
 
 export interface Location {
     id: string;
     name: string;
-    type: string;
-    desc: string;
+    tag: string;
+    scenery: string;
 }
 
-export interface Organization {
+export interface Force {
     id: string;
     name: string;
-    type: string;
-    allegiance: string;
-    desc: string;
+    ideology: string;
+    role: 'Dominator' | 'Rebel' | 'Shadow';
+    asset: string;
 }
 
-export interface KeyItem {
+export interface KeyObject {
     id: string;
     name: string;
-    type: string;
-    owner_id: string;
-    function: string;
+    form: string;
+    significance: string;
 }
 
 export interface CoreSettings {
     title: string;
-    theme: string;
-    logline: string;
-    world_rules: string[];
-    power_hierarchy: string[];
-    currency: string;
+    theme_tags: string[];
+    one_sentence_pitch: string;
+    world_truth: {
+        surface_rules: string[];
+        hidden_truth: string;
+    };
+    power_system: {
+        name: string;
+        hierarchy: string[];
+        price: string;
+    };
+}
+
+export interface Atmosphere {
+    visual_style: string;
+    sensory_elements: string[];
+}
+
+export interface PlotEngine {
+    inciting_incident: string;
+    central_conflict: string;
 }
 
 export interface WorldData {
     core: CoreSettings;
+    atmosphere: Atmosphere;
     geography: Location[];
-    organizations: Organization[];
-    key_items: KeyItem[];
+    forces: Force[];
+    key_objects: KeyObject[];
     characters: Character[];
+    plot_engine: PlotEngine;
     consistency_analysis: string;
 }
+
 
 export interface Project {
     id: number;
     title: string;
     status: 'INIT' | 'PLANNED' | 'WRITING' | 'EDITING' | 'FINAL_REVIEW' | 'DONE';
-    currentPlannerVersionId: number | null;
+    currentWorldVersionId?: number | null;
     currentPlanContent?: string;
     createdAt?: string;
     updatedAt?: string;
@@ -100,13 +119,6 @@ export interface AiRole {
     configJson?: string;
 }
 
-export interface PlannerVersion {
-    id: number;
-    projectId: number;
-    contentJson: string; // JSON string
-    versionNumber: number;
-    createdAt: string;
-}
 
 export interface Volume {
     id: number;
@@ -141,7 +153,6 @@ export interface ChapterVersion {
     content: string;
     summary: string;
     versionNumber: number;
-    plannerVersionId: number;
     createdAt: string;
 }
 

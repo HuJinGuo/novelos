@@ -1,12 +1,11 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import type { Project, PlannerVersion, Volume, Chapter, ChapterVersion, WorldData } from '../types';
+import type { Project, Volume, Chapter, ChapterVersion, WorldData } from '../types';
 import client from '../api/client';
 
 export const useProjectStore = defineStore('project', () => {
     const currentProject = ref<Project | null>(null);
     const projects = ref<Project[]>([]);
-    const currentPlan = ref<PlannerVersion | null>(null);
     const worldSettings = ref<WorldData | null>(null);
     const currentVolumes = ref<Volume[]>([]);
     const currentChapters = ref<Chapter[]>([]);
@@ -35,38 +34,21 @@ export const useProjectStore = defineStore('project', () => {
                 worldSettings.value = {
                     core: {
                         title: plan.core?.title || '',
-                        theme: plan.core?.theme || '',
-                        logline: plan.core?.logline || '',
-                        world_rules: plan.core?.world_rules || [],
-                        power_hierarchy: plan.core?.power_hierarchy || [],
-                        currency: plan.core?.currency || ''
+                        theme_tags: plan.core?.theme_tags || [],
+                        one_sentence_pitch: plan.core?.one_sentence_pitch || '',
+                        world_truth: plan.core?.world_truth || { surface_rules: [], hidden_truth: '' },
+                        power_system: plan.core?.power_system || { name: '', hierarchy: [], price: '' }
                     },
+                    atmosphere: plan.atmosphere || { visual_style: '', sensory_elements: [] },
                     geography: plan.geography || [],
-                    organizations: plan.organizations || [],
-                    key_items: plan.key_items || [],
+                    forces: plan.forces || [],
+                    key_objects: plan.key_objects || [],
                     characters: plan.characters || [],
+                    plot_engine: plan.plot_engine || { inciting_incident: '', central_conflict: '' },
                     consistency_analysis: plan.consistency_analysis || ''
                 };
             }
 
-            // Handle Outline Format (Legacy or Hybrid)
-            if (plan.outline) {
-                currentVolumes.value = plan.outline.map((v: any, idx: number) => ({
-                    id: Date.now() + idx,
-                    projectId: currentProject.value!.id,
-                    title: v.title,
-                    orderIdx: idx + 1,
-                    chapters: v.chapters?.map((c: any, cIdx: number) => ({
-                        id: Date.now() + 1000 + cIdx + (idx * 100),
-                        volumeId: Date.now() + idx,
-                        title: c.title,
-                        status: 'DRAFT',
-                        orderIdx: cIdx + 1,
-                        events: [],
-                        curve: []
-                    })) || []
-                }));
-            }
         }
     }
 
@@ -77,7 +59,6 @@ export const useProjectStore = defineStore('project', () => {
         console.log('[Store] 项目数据:', res.data);
 
         // 重置状态,确保数据干净
-        currentPlan.value = null;
         currentVolumes.value = [];
         worldSettings.value = null;
 
@@ -134,57 +115,28 @@ export const useProjectStore = defineStore('project', () => {
     // 生成世界观 (新方法)
     async function generateWorld(idea: string) {
         if (!currentProject.value) return;
-        const res = await client.post<PlannerVersion>(`/projects/${currentProject.value.id}/plan/generate-world`, { idea });
-        currentPlan.value = res.data;
+        const res = await client.post<any>(`/projects/${currentProject.value.id}/plan/generate-world`, { idea });
 
-        try {
-            let plan: any = (res.data as any).content;
+        // res.data is expected to be WorldSetting entity which has JSON string fields or a converted JSON
+        // Based on backend, it returns WorldSetting.
 
-            if (!plan && res.data.contentJson) {
-                try {
-                    const parsed = JSON.parse(res.data.contentJson);
-                    plan = parsed;
-                    if (parsed.raw_content) {
-                        const match = parsed.raw_content.match(/\{[\s\S]*\}/);
-                        if (match) {
-                            plan = JSON.parse(match[0]);
-                        }
-                    }
-                } catch (jsonErr) {
-                    console.error("解析世界观 JSON 失败", jsonErr);
-                }
-            }
+        let plan: any = null;
+        // The backend generateWorld now returns a WorldSetting. 
+        // We might need to handle the conversion if the response is raw entity.
+        // But selectProject already handles the converted JSON.
+        // For simplicity, we can just re-select the project or parse the response if it has content.
 
-            applyPlanData(plan);
-        } catch (e) {
-            console.error("处理世界观数据失败", e);
-        }
         return res.data;
     }
 
     // 生成章节大纲 (新方法)
     async function generateOutline() {
         if (!currentProject.value) return;
-        const res = await client.post<PlannerVersion>(`/projects/${currentProject.value.id}/plan/generate-outline`);
-        currentPlan.value = res.data;
+        const res = await client.post<string>(`/projects/${currentProject.value.id}/plan/generate-outline`);
+        const outlineJson = res.data;
 
         try {
-            let outline: any = (res.data as any).content;
-
-            if (!outline && res.data.contentJson) {
-                try {
-                    const parsed = JSON.parse(res.data.contentJson);
-                    outline = parsed;
-                    if (parsed.raw_content) {
-                        const match = parsed.raw_content.match(/\{[\s\S]*\}/);
-                        if (match) {
-                            outline = JSON.parse(match[0]);
-                        }
-                    }
-                } catch (jsonErr) {
-                    console.error("解析大纲 JSON 失败", jsonErr);
-                }
-            }
+            const outline = typeof outlineJson === 'string' ? JSON.parse(outlineJson) : outlineJson;
 
             // 应用大纲数据到 volumes
             if (outline && outline.outline) {
@@ -259,10 +211,15 @@ export const useProjectStore = defineStore('project', () => {
         await client.post(`/chapters/${chapterId}/reject`);
     }
 
+    async function saveWorldSettings(data: WorldData) {
+        if (!currentProject.value) return;
+        await client.post(`/projects/${currentProject.value.id}/world-settings`, data);
+        console.log('[Store] 世界观已保存');
+    }
+
     return {
         currentProject,
         projects,
-        currentPlan,
         currentVolumes,
         currentChapters,
         currentChapterContent,
@@ -276,6 +233,7 @@ export const useProjectStore = defineStore('project', () => {
         generateOutline,
         generatePlan,
         saveStructure,
+        saveWorldSettings,
         confirmPlan,
         startWriting,
         createChapter,

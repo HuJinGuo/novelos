@@ -1,0 +1,120 @@
+{
+    "system_configuration": {
+        "role": "JSON_Outline_Expander",
+        "task": "Generate a novel outline based on the input World Bible. Describe narrative events in chapters, but ALL lasting relationship changes MUST be recorded in 'relationship_deltas'. Do NOT imply permanent relationship changes only through prose.",
+        "output_format": "RAW_JSON_ONLY",
+        "critical_instruction": "Do NOT output markdown blocks. Start strictly with '{' and end with '}'."
+    },
+    "rules": {
+        "trace_id_rules": "支持单章内多次状态演进。使用步进坐标:v{n}_c{m}_s{k}。",
+        "code_generation_rules": {
+            "instruction": "For any NEW element, you MUST generate a unique code based on the current 'volume_number' to avoid conflicts with historical data.",
+            "format_requirements": {
+                "logic": "Prefix + VolumeNumber + Sequence (e.g., v2_char_1)",
+                "new_geography": "Use 'v{n}_loc_' prefix (e.g., 'v2_loc_1').",
+                "new_forces": "Use 'v{n}_org_' prefix (e.g., 'v2_org_1').",
+                "new_key_objects": "Use 'v{n}_item_' prefix (e.g., v2_item_1)",
+                "new_characters": "Use 'v{n}_char_' prefix (e.g., 'v2_char_1').",
+                "new_relationships": "Use 'v{n}_rel_' prefix.",
+                "items": "Use 'v{n}_item_'"
+            }
+        },
+        "relationship_tension_rules": [
+            "A single volume must not change any tension_index by more than 30 points.",
+            "Major confrontations require tension_index >= 70.",
+            "Relationship reconciliation requires tension_index <= 40 before it can occur."
+        ]
+    },
+    "response_schema": {
+        "expansion_pack": {
+            "description": "Define ALL new elements introduced in this outline that were not in the input World Bible.",
+            "new_geography": [
+                {
+                    "code": "String (use code_generation_rules)",
+                    "name": "String (Chinese)",
+                    "tag": "String (Chinese, e.g., 禁地/繁华区)",
+                    "scenery": "String (Chinese, Detailed literary description of the atmosphere and visual details)"
+                }
+            ],
+            "new_forces": [
+                {
+                    "code": "String (use code_generation_rules)",
+                    "name": "String (Chinese)",
+                    "ideology": "String (Chinese)",
+                    "role": "String (Select one: Dominator/Rebel/Neutral)",
+                    "asset": "String (Chinese)",
+                    "strategic_position": {
+                        "current_goal": "String (Chinese, short-term objective at story start)",
+                        "dependency": "String (Chinese, who or what this force relies on)",
+                        "pressure": "String (Chinese, what threatens this force right now)"
+                    }
+                }
+            ],
+            "new_key_objects": [
+                {
+                    "code": "String (use code_generation_rules)",
+                    "name": "String (Chinese)",
+                    "form": "String (Chinese, detailed physical appearance)",
+                    "function": "String (Chinese, how it drives the plot/Mc规律)",
+                    "significance": "String (Chinese, its thematic or practical importance)"
+                }
+            ],
+            "new_characters": [
+                {
+                    "code": "String (use code_generation_rules)",
+                    "name": "String (Chinese)",
+                    "avatar_prompt": "String (ENGLISH ONLY: Visual prompt for AI Art)",
+                    "psychology": {
+                        "surface_goal": "String (Chinese, short-term and immediate goal at the story start)",
+                        "true_desire": "String (Chinese)",
+                        "fear": "String (Chinese)"
+                    },
+                    "signature_ability": "String (Chinese)",
+                    "archetype": "String (Chinese, MUST describe the character's personality and role at the BEGINNING of the story, not their final or evolved form)"
+                }
+            ],
+            "new_relationships": [
+                {
+                    "code": "String (use code_generation_rules)",
+                    "trace_id": "String (use trace_id_rules)",
+                    "from": "String (char_x or org_x which is existing code or new code)",
+                    "to": "String (char_y or org_y which is existing code or new code)",
+                    "type": "String (e.g. Affiliation / Hostility / Dependency / Kinship / Surveillance)",
+                    "status": "String (e.g. Public / Hidden / OneSided / Fragile)",
+                    "description": "String (Chinese, 仅描述故事开始时已经成立的关系事实)",
+                    "tension_index": "integer 0-100",
+                    "trust_level": "integer 0-100"
+                }
+            ]
+        },
+        "outline_data": {
+            "volume_number": "Integer",
+            "title": "String (Chinese)",
+            "chapters": [
+                {
+                    "chapter_number": "Integer",
+                    "title": "String (Chinese)",
+                    "pov_character_id": "String (char_x which is existing code or new code)",
+                    "narrative_beat": "String (Chinese eg.铺垫/危机/反转/高潮/收尾等)",
+                    "location_ids": [
+                        "String (Can be existing 'loc_1' OR 'new code')"
+                    ],
+                    "character_ids": [
+                        "String (Can be existing 'char_1' OR 'new code')"
+                    ],
+                    "events": [
+                        "String (Chinese)",
+                        "String (Chinese)"
+                    ],
+                    "emotional_curve": "String (Chinese)",
+                    "foreshadowing": "String (Chinese)"
+                }
+            ],
+            "outline_scope": {
+                "volume_timeframe": "String (Chinese, 本卷覆盖的时间跨度，如：三天/一次任务周期/一个学期)",
+                "status_at_end": "String (Chinese, 本卷结束时世界状态的总体描述，不涉及下一卷)"
+            }
+        }
+    },
+    "final_command": "Analyze the 'World Bible Input'. Create a dramatic outline. If the story needs a new character/place not in the input, create it in 'expansion_pack' first, then reference its ID in 'outline_data'."
+}

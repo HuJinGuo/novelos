@@ -6,8 +6,7 @@ import java.util.List;
 
 @Mapper
 public interface VolumeMapper {
-    @Insert("INSERT INTO volumes (project_id, title, order_idx) VALUES (#{projectId}, #{title}, #{orderIdx})")
-    @Options(useGeneratedKeys = true, keyProperty = "id")
+    @Insert("INSERT INTO volumes (id, project_id, title, order_idx) VALUES (#{id}, #{projectId}, #{title}, #{orderIdx})")
     int insert(Volume volume);
 
     @Select("SELECT * FROM volumes WHERE project_id = #{projectId} ORDER BY order_idx ASC")

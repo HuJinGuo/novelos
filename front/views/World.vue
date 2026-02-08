@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
-import { ViewState, RunningScenario, type WorldData, type Location, type Character, type CoreSettings } from '../src/types';
+import { ref, reactive, watchEffect, computed } from 'vue';
+import { ViewState, RunningScenario, type WorldData, type Location, type Character, type CoreSettings, type Force, type KeyObject } from '../src/types';
 import { useProjectStore } from '../src/stores/project';
 import { storeToRefs } from 'pinia';
 
@@ -11,102 +11,101 @@ const emit = defineEmits<{
 
 // --- Types ---
 
-type SelectionType = 'CORE' | 'GEO' | 'ORG' | 'ITEM' | 'CHAR';
+type SelectionType = 'CORE' | 'GEO' | 'FORCE' | 'ITEM' | 'CHAR' | 'PLOT' | 'ATMOSPHERE';
 
 // --- Initial Data ---
 const INITIAL_DATA: WorldData = {
   core: {
-    title: "深渊回响",
-    theme: "反乌托邦 / 赛博朋克",
-    logline: "在被数据侵蚀的地下城中，一名底层拾荒者试图寻找旧世界的真相。",
-    world_rules: [
-      "义体改造超过50%会导致精神异变（赛博精神病）。",
-      "纯种人类拥有名为“灵视”的潜能。",
-      "所有的科技都基于挖掘出的史前文明遗物。"
-    ],
-    power_hierarchy: [
-      "拾荒者 / 无档案者 (底层)",
-      "非法技师 / 雇佣兵",
-      "公司职员 / 市民",
-      "公司高管 / 觉醒者",
-      "董事会 / 深渊行者 (顶层)"
-    ],
-    currency: "能量电池 / 信用点"
+    title: "天逆：混沌之脉",
+    theme_tags: ["东方玄幻", "逆天改命", "血腥美学"],
+    one_sentence_pitch: "身负被神界诅咒的‘废脉’少年，在必死之局中吞噬了远古邪神的本源，自此踏上一条以暴制暴、独断万古的修罗之道。",
+    world_truth: { 
+        surface_rules: [
+            "玄力至上：世间万物皆有玄气，玄力等级决定了一个人的尊严、地位乃至生存权，弱者如蝼蚁。",
+            "宗门法则：四大圣地制定的规则即是天条，忤逆圣地者，九族皆灭。"
+        ],
+        hidden_truth: "世人膜拜的‘创世真神’实则是窃取了混沌本源的背叛者，而被封印的‘邪神’一脉才是维护世界平衡的真正守护者。"
+    },
+    power_system: {
+        name: "玄脉九境",
+        hierarchy: ["初玄境", "入玄境", "真玄境", "地玄境", "天玄境", "王玄境", "霸玄境", "君玄境", "神玄境"],
+        price: "逆天修行需承受‘天劫雷罚’，且修习禁忌邪功会逐渐侵蚀理智。"
+    }
+  },
+  atmosphere: {
+    visual_style: "极具张力的东方幻想画卷，既有仙气缭绕的云端天宫，也有岩浆流淌的炼狱战场。",
+    sensory_elements: ["丹药炼制时的焦香", "高阶玄技撕裂空气的爆鸣", "淡血腥味"]
   },
   geography: [
-    { id: 'loc1', name: "地下城第13区", type: "贫民窟", desc: "充斥着黑市、非法诊所和帮派。终年不见阳光，空气潮湿，充满机油味。" },
-    { id: 'loc2', name: "上城区·云端", type: "富人区", desc: "悬浮在空中的富人区，拥有人造阳光和纯净空气。" }
+    { id: 'loc1', name: "流云死地", tag: "绝望开局之地", scenery: "荒芜峡谷，常年被灰色的毒瘴笼罩，阳光呈现病态的惨白色。" }
   ],
-  organizations: [
-    { id: 'org1', name: "泰坦重工", type: "巨型企业", allegiance: "Rival", desc: "垄断了能源与军工产业的庞然大物，维持着地下城的残酷秩序。" },
-    { id: 'org2', name: "霓虹反抗军", type: "非法组织", allegiance: "Ally", desc: "试图推翻公司统治的地下武装。" }
+  forces: [
+    { id: 'org1', name: "天道盟", ideology: "顺天者昌，逆天者亡", role: "Dominator", asset: "神界通道钥匙" }
   ],
-  key_items: [
-    { id: 'item1', name: "深渊密钥", type: "数据芯片", owner_id: "1", function: "能够开启史前遗迹的唯一钥匙。" }
+  key_objects: [
+    { id: 'item1', name: "天毒珠", form: "碧绿色珠子", significance: "混沌七宝之一，能无视防御释放万毒。" }
   ],
   characters: [
     {
       id: '1',
-      name: "沈默",
-      role: "PROTAGONIST",
-      avatar_keywords: "cyberpunk scaly male, hood, dark eyes",
-      archetype: "流浪黑客 / 拾荒者",
-      background: "旧时代的孤儿，在新世界的废墟中寻找真相。",
-      goal: "找到关于身世的真相",
-      personality_tags: ["冷静", "多疑", "技术宅"],
-      skills: ["黑客技术", "机械维修", "潜行"]
+      name: "云澈",
+      archetype: "狂傲的复仇修罗",
+      avatar_prompt: "Anime style, young male protagonist, red and black robes, intense gaze, holding a heavy greatsword.",
+      psychology: {
+        surface_goal: "向践踏过他的人复仇",
+        true_desire: "建立绝对的安全感",
+        fear: "失去至亲之人"
+      },
+      signature_ability: "【邪神诀·陨月】"
     }
   ],
-  consistency_analysis: "设定基本完善，需补充中层阶级的描述。"
+  plot_engine: {
+    inciting_incident: "大婚之日被围攻致死后重生。",
+    central_conflict: "重生主角与旧秩序修真界之间的死战。"
+  },
+  consistency_analysis: "设定基本完善。"
 };
 
 const projectStore = useProjectStore();
 const { worldSettings } = storeToRefs(projectStore);
 
-// 优先使用 store 中的世界观数据，如果没有则使用默认数据
 const data = ref<WorldData>(worldSettings.value || INITIAL_DATA);
-
-// 监听 store 中的世界观数据变化
-import { watchEffect, computed } from 'vue';
 
 watchEffect(() => {
     if (worldSettings.value) {
-        console.log('[World.vue] 从 store 加载世界观数据:', worldSettings.value);
         data.value = worldSettings.value;
-    } else {
-        console.log('[World.vue] 使用默认世界观数据');
     }
 });
 
-const selection = ref<{type: SelectionType, id?: string}>({type: 'CHAR', id: data.value.characters[0]?.id || '1'});
+const selection = ref<{type: SelectionType, id?: string}>({type: 'CORE'});
 
 // --- Handlers ---
 const addLocation = () => {
-    const newLoc: Location = { id: Date.now().toString(), name: "新地点", type: "区域", desc: "描述..." };
-    data.value.geography.push(newLoc);
+    data.value.geography.push({ id: Date.now().toString(), name: "新地点", tag: "标签", scenery: "环境描写..." });
 };
-
 const deleteLocation = (id: string) => {
     data.value.geography = data.value.geography.filter(g => g.id !== id);
 };
 
-const addOrganization = () => {
-    data.value.organizations.push({ id: Date.now().toString(), name: "新组织", type: "类型", allegiance: "Neutral", desc: "描述..." });
+const addForce = () => {
+    data.value.forces.push({ id: Date.now().toString(), name: "新势力", ideology: "信条", role: "Shadow", asset: "资源" });
+};
+const deleteForce = (id: string) => {
+    data.value.forces = data.value.forces.filter(f => f.id !== id);
 };
 
-const deleteOrganization = (id: string) => {
-    data.value.organizations = data.value.organizations.filter(g => g.id !== id);
+const addKeyObject = () => {
+    data.value.key_objects.push({ id: Date.now().toString(), name: "新物品", form: "物理形态", significance: "重要性" });
+};
+const deleteKeyObject = (id: string) => {
+    data.value.key_objects = data.value.key_objects.filter(i => i.id !== id);
 };
 
-const addKeyItem = () => {
-    data.value.key_items.push({ id: Date.now().toString(), name: "新物品", type: "类型", owner_id: "", function: "作用..." });
+const saveWorld = async () => {
+    await projectStore.saveWorldSettings(data.value);
+    alert('世界观已保存');
 };
 
-const deleteKeyItem = (id: string) => {
-    data.value.key_items = data.value.key_items.filter(g => g.id !== id);
-};
-
-// --- View Actions ---
 const changeView = (view: ViewState, scenario?: RunningScenario) => {
     emit('changeView', view, scenario);
 };
@@ -114,8 +113,8 @@ const changeView = (view: ViewState, scenario?: RunningScenario) => {
 const onBack = () => {
     emit('back');
 };
-
 </script>
+
 
 <template>
     <div class="flex flex-col h-screen w-full bg-background-dark text-white font-display overflow-hidden">
@@ -131,7 +130,18 @@ const onBack = () => {
              </div>
              <h2 class="text-lg font-bold bg-gradient-to-r from-white to-primary bg-clip-text text-transparent">世界观设定</h2>
          </div>
-         <div class="flex gap-2">
+         <div class="flex items-center gap-3">
+            <button @click="saveWorld" class="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-white/70 border border-white/10 rounded-lg px-4 py-1.5 text-xs font-bold transition-all hover:scale-105 active:scale-95">
+                <span class="material-symbols-outlined text-sm">cloud_sync</span>
+                <span>同步云端</span>
+            </button>
+            <button 
+                @click="changeView(ViewState.RUNNING, RunningScenario.OUTLINE_GEN)"
+                class="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white rounded-lg px-4 py-1.5 text-xs font-bold transition-all hover:scale-105 active:scale-95 shadow-glow"
+            >
+                <span class="material-symbols-outlined text-sm">auto_stories</span>
+                <span>生成大纲</span>
+            </button>
             <button class="flex items-center justify-center rounded-lg size-10 bg-surface-highlight/50 hover:bg-surface-highlight hover:scale-110 text-white transition-all duration-300">
                 <span class="material-symbols-outlined text-[20px]">notifications</span>
             </button>
@@ -158,6 +168,18 @@ const onBack = () => {
                   <span class="text-sm font-medium">核心设定</span>
                 </div>
               </div>
+
+               <!-- Atmosphere Item -->
+               <div 
+                @click="selection = {type: 'ATMOSPHERE'}"
+                class="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 transition-colors"
+                :class="selection.type === 'ATMOSPHERE' ? 'bg-primary/20 text-white' : 'hover:bg-surface-highlight/50 text-text-secondary hover:text-white'"
+              >
+                <div class="flex items-center gap-3">
+                  <span class="material-symbols-outlined" :class="selection.type === 'ATMOSPHERE' ? 'text-primary' : ''">palette</span>
+                  <span class="text-sm font-medium">氛围与风格</span>
+                </div>
+              </div>
       
               <!-- Characters Group -->
               <details class="group" open>
@@ -181,9 +203,8 @@ const onBack = () => {
                     ]"
                   >
                     <span>{{ char.name }}</span>
-                    <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold"
-                        :class="char.role === '主角' ? 'bg-primary text-white' : 'bg-surface-highlight text-text-secondary'">
-                      {{ char.role }}
+                    <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold bg-surface-highlight text-text-secondary">
+                      {{ char.archetype.substring(0,2) }}
                     </span>
                   </div>
                 </div>
@@ -201,15 +222,15 @@ const onBack = () => {
                 </div>
               </div>
 
-              <!-- Organizations Item -->
+              <!-- Forces Item -->
               <div 
-                @click="selection = {type: 'ORG'}"
+                @click="selection = {type: 'FORCE'}"
                 class="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 transition-colors"
-                :class="selection.type === 'ORG' ? 'bg-primary/20 text-white' : 'hover:bg-surface-highlight/50 text-text-secondary hover:text-white'"
+                :class="selection.type === 'FORCE' ? 'bg-primary/20 text-white' : 'hover:bg-surface-highlight/50 text-text-secondary hover:text-white'"
               >
                 <div class="flex items-center gap-3">
-                  <span class="material-symbols-outlined" :class="selection.type === 'ORG' ? 'text-primary' : ''">corporate_fare</span>
-                  <span class="text-sm font-medium">组织势力</span>
+                  <span class="material-symbols-outlined" :class="selection.type === 'FORCE' ? 'text-primary' : ''">account_balance</span>
+                  <span class="text-sm font-medium">势力与派系</span>
                 </div>
               </div>
 
@@ -220,11 +241,24 @@ const onBack = () => {
                 :class="selection.type === 'ITEM' ? 'bg-primary/20 text-white' : 'hover:bg-surface-highlight/50 text-text-secondary hover:text-white'"
               >
                 <div class="flex items-center gap-3">
-                  <span class="material-symbols-outlined" :class="selection.type === 'ITEM' ? 'text-primary' : ''">diamond</span>
-                  <span class="text-sm font-medium">关键物品</span>
+                  <span class="material-symbols-outlined" :class="selection.type === 'ITEM' ? 'text-primary' : ''">auto_fix</span>
+                  <span class="text-sm font-medium">关键物品与法宝</span>
+                </div>
+              </div>
+
+               <!-- Plot Engine Item -->
+               <div 
+                @click="selection = {type: 'PLOT'}"
+                class="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 transition-colors"
+                :class="selection.type === 'PLOT' ? 'bg-primary/20 text-white' : 'hover:bg-surface-highlight/50 text-text-secondary hover:text-white'"
+              >
+                <div class="flex items-center gap-3">
+                  <span class="material-symbols-outlined" :class="selection.type === 'PLOT' ? 'text-primary' : ''">auto_stories</span>
+                  <span class="text-sm font-medium">剧情引擎</span>
                 </div>
               </div>
             </div>
+
         </aside>
 
         <!-- Main Content -->
@@ -234,103 +268,217 @@ const onBack = () => {
                 <div class="flex items-center gap-2 text-text-secondary text-xs mb-6">
                     <span>世界观</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span> <span class="text-white">核心设定</span>
                 </div>
-                <div class="flex justify-between items-end mb-8 border-b border-white/10 pb-6">
+                <div class="flex flex-col mb-8 border-b border-white/10 pb-6">
                    <input 
                       v-model="data.core.title"
-                      class="bg-transparent text-3xl md:text-4xl font-black text-white w-full focus:outline-none focus:ring-0 placeholder-text-secondary/30 mb-2"
-                      placeholder="世界名称"
+                      class="bg-transparent text-3xl md:text-4xl font-black text-white w-full focus:outline-none focus:ring-0 placeholder-text-secondary/30 mb-4"
+                      placeholder="书名 (具有文学性)"
                    />
-                   <div class="flex items-center gap-4 text-text-secondary">
-                       <div class="flex items-center gap-2 flex-1">
-                           <span class="material-symbols-outlined text-sm">style</span>
-                           <input 
-                              v-model="data.core.theme"
-                              class="bg-transparent text-sm w-full focus:outline-none text-primary font-bold"
-                              placeholder="题材风格"
-                           />
-                       </div>
-                       <div class="flex items-center gap-2 flex-1 border-l border-surface-highlight pl-4">
-                           <span class="material-symbols-outlined text-sm">monetization_on</span>
-                           <input 
-                              v-model="data.core.currency"
-                              class="bg-transparent text-sm w-full focus:outline-none text-white"
-                              placeholder="通用货币/资源"
-                           />
-                       </div>
+                   <div class="flex flex-wrap gap-2 mb-4">
+                        <div v-for="(tag, idx) in data.core.theme_tags" :key="idx" class="flex items-center bg-primary/10 rounded-full px-3 py-1 text-xs border border-primary/30 text-primary">
+                            <input v-model="data.core.theme_tags[idx]" class="bg-transparent w-20 focus:w-24 focus:outline-none text-center outline-none" />
+                            <button @click="data.core.theme_tags.splice(idx, 1)" class="ml-1 hover:text-white transition-colors">×</button>
+                        </div>
+                        <button @click="data.core.theme_tags.push('新标签')" class="bg-surface-highlight/30 hover:bg-surface-highlight py-1 px-3 rounded-full text-[10px] text-text-secondary border border-white/5 transition-all">
+                            + 标签
+                        </button>
                    </div>
                 </div>
                 
                 <div class="space-y-6">
-                   <!-- Logline -->
-                   <div class="bg-surface-dark/80 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_20px_rgba(99,102,241,0.15)] transition-all duration-300 focus-within:border-primary/50 focus-within:shadow-[0_0_25px_rgba(99,102,241,0.2)] group">
+                   <!-- One Sentence Pitch -->
+                   <div class="bg-surface-dark/80 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_20px_rgba(99,102,241,0.15)] transition-all duration-300 group">
                        <div class="px-6 py-4 border-b border-white/10 bg-gradient-to-r from-surface-highlight/30 to-surface-highlight/10 flex justify-between items-center">
                            <div class="flex items-center gap-2">
                                <span class="material-symbols-outlined text-primary">campaign</span>
-                               <h3 class="text-white font-bold text-lg">一句话梗概 (Logline)</h3>
+                               <h3 class="text-white font-bold text-lg">一句话宣讲 (Pitch)</h3>
                            </div>
                        </div>
                        <div class="p-6">
                            <textarea 
-                              v-model="data.core.logline"
+                              v-model="data.core.one_sentence_pitch"
                               class="w-full bg-surface-highlight/10 backdrop-blur-sm border border-white/10 rounded-lg text-gray-300 text-base leading-relaxed focus:outline-none focus:border-primary/50 focus:bg-surface-highlight/20 min-h-[80px] p-4 resize-none custom-scrollbar transition-all duration-200"
-                              placeholder="一句话描述这个故事的核心冲突..."
+                              placeholder="一句话高概念介绍 (类似Netflix的Logline)..."
                            />
                        </div>
                    </div>
-                   
-                   <!-- World Rules (List) -->
-                   <div class="section-card">
-                       <div class="section-header">
-                           <div class="flex items-center gap-2">
-                               <span class="material-symbols-outlined text-primary">gavel</span>
-                               <h3 class="text-white font-bold text-lg">底层法则</h3>
-                           </div>
-                           <button @click="data.core.world_rules.push('')" class="text-primary hover:text-white text-xs flex items-center gap-1 bg-surface-highlight/50 hover:bg-surface-highlight px-2 py-1 rounded transition-all duration-200 hover:scale-105">
-                               <span class="material-symbols-outlined text-[14px]">add</span> 添加
-                           </button>
-                       </div>
-                       <div class="p-4 space-y-2">
-                           <div v-for="(rule, idx) in data.core.world_rules" :key="idx" class="flex items-center gap-2 group/entry">
-                               <span class="text-text-secondary text-xs w-6">{{ idx + 1 }}</span>
-                               <input 
-                                  v-model="data.core.world_rules[idx]"
-                                  class="flex-1 bg-surface-highlight/10 rounded px-3 py-2 text-sm text-white focus:outline-none focus:bg-surface-highlight/20 transition-colors"
-                                  placeholder="输入一条法则..."
-                               />
-                               <button @click="data.core.world_rules.splice(idx, 1)" class="opacity-0 group-hover/entry:opacity-100 text-text-secondary hover:text-red-500">
-                                   <span class="material-symbols-outlined text-sm">close</span>
-                               </button>
-                           </div>
-                       </div>
-                   </div> 
 
-                   <!-- Power Hierarchy (List) -->
+                   <!-- World Truth -->
                    <div class="section-card">
-                       <div class="section-header">
+                       <div class="section-header border-b border-white/5 bg-gradient-to-r from-surface-highlight/10 to-transparent px-6 py-4">
                            <div class="flex items-center gap-2">
-                               <span class="material-symbols-outlined text-primary">stairs</span>
-                               <h3 class="text-white font-bold text-lg">等级 / 阶层体系</h3>
+                               <span class="material-symbols-outlined text-primary">visibility</span>
+                               <h3 class="text-white font-bold text-lg">世界真相 (World Truth)</h3>
                            </div>
-                           <button @click="data.core.power_hierarchy.push('')" class="text-primary hover:text-white text-xs flex items-center gap-1 bg-surface-highlight px-2 py-1 rounded">
-                               <span class="material-symbols-outlined text-[14px]">add</span> 添加
-                           </button>
                        </div>
-                       <div class="section-list-body">
-                           <div v-for="(level, idx) in data.core.power_hierarchy" :key="idx" class="flex items-center gap-2 group/entry">
-                               <span class="text-text-secondary text-xs w-20 text-right">Tier {{ idx + 1 }}</span>
-                               <input 
-                                  v-model="data.core.power_hierarchy[idx]"
-                                  class="w-full bg-surface-highlight/10 backdrop-blur-sm border border-white/10 rounded-lg text-white text-base px-4 py-2 focus:outline-none focus:border-primary/50 focus:bg-surface-highlight/20 transition-all duration-200"
-                                  placeholder="输入阶层名称..."
-                               />
-                               <button @click="data.core.power_hierarchy.splice(idx, 1)" class="opacity-0 group-hover/entry:opacity-100 text-text-secondary hover:text-red-500">
-                                   <span class="material-symbols-outlined text-sm">close</span>
+                       <div class="p-6 space-y-4">
+                           <div>
+                               <label class="text-xs text-text-secondary font-bold uppercase tracking-widest mb-2 block">世人皆知的规则 (Surface Rules)</label>
+                               <div v-for="(rule, idx) in data.core.world_truth.surface_rules" :key="idx" class="flex items-center gap-2 mb-2 group/entry">
+                                   <span class="text-text-secondary text-xs w-6">{{ idx + 1 }}</span>
+                                   <input 
+                                      v-model="data.core.world_truth.surface_rules[idx]"
+                                      class="flex-1 bg-surface-highlight/10 rounded px-3 py-2 text-sm text-white focus:outline-none focus:bg-surface-highlight/20 transition-colors"
+                                      placeholder="世人皆知的规则..."
+                                   />
+                                   <button @click="data.core.world_truth.surface_rules.splice(idx, 1)" class="opacity-0 group-hover/entry:opacity-100 text-text-secondary hover:text-red-500">
+                                       <span class="material-symbols-outlined text-sm">close</span>
+                                   </button>
+                               </div>
+                               <button @click="data.core.world_truth.surface_rules.push('')" class="text-primary hover:text-white text-[10px] flex items-center gap-1 mt-1 font-bold">
+                                   + 添加规则
                                </button>
+                           </div>
+                           <div class="pt-4 border-t border-white/5">
+                               <label class="text-xs text-red-400 font-bold uppercase tracking-widest mb-2 block flex items-center gap-2">
+                                   <span class="material-symbols-outlined text-sm">lock</span> 底层真相 (Hidden Truth)
+                               </label>
+                               <textarea 
+                                  v-model="data.core.world_truth.hidden_truth"
+                                  class="w-full bg-red-500/5 backdrop-blur-sm border border-red-500/20 rounded-lg text-gray-300 text-sm leading-relaxed p-4 focus:outline-none focus:border-red-500/40 min-h-[100px] resize-none"
+                                  placeholder="世界底层的残酷真相或被掩盖的历史..."
+                               />
+                           </div>
+                       </div>
+                   </div>
+                   
+                   <!-- Power System -->
+                   <div class="section-card">
+                       <div class="section-header border-b border-white/5 bg-gradient-to-r from-surface-highlight/10 to-transparent px-6 py-4 flex justify-between items-center">
+                           <div class="flex items-center gap-2">
+                               <span class="material-symbols-outlined text-primary">bolt</span>
+                               <h3 class="text-white font-bold text-lg">力量体系 (Power System)</h3>
+                           </div>
+                           <input 
+                              v-model="data.core.power_system.name"
+                              class="bg-surface-highlight/50 px-3 py-1 rounded text-xs text-white outline-none focus:ring-1 focus:ring-primary/50"
+                              placeholder="力量体系名称"
+                           />
+                       </div>
+                       <div class="p-6 space-y-4">
+                           <div>
+                               <label class="text-xs text-text-secondary font-bold uppercase mb-2 block">等级划分 (Hierarchy)</label>
+                               <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                   <div v-for="(lv, idx) in data.core.power_system.hierarchy" :key="idx" class="flex items-center bg-surface-highlight/20 rounded border border-white/5 px-2 py-1 group/lv">
+                                       <span class="text-[10px] text-text-secondary w-4">#{{idx + 1}}</span>
+                                       <input v-model="data.core.power_system.hierarchy[idx]" class="bg-transparent text-xs text-white focus:outline-none w-full" />
+                                       <button @click="data.core.power_system.hierarchy.splice(idx,1)" class="opacity-0 group-hover/lv:opacity-100 text-text-secondary hover:text-red-400">×</button>
+                                   </div>
+                                   <button @click="data.core.power_system.hierarchy.push('')" class="border border-dashed border-white/20 rounded text-[10px] text-text-secondary py-1 hover:border-primary/50 hover:text-primary transition-all">
+                                       + 等级
+                                   </button>
+                               </div>
+                           </div>
+                           <div class="pt-2">
+                               <label class="text-xs text-primary/80 font-bold uppercase mb-2 block">获得代价 (Price)</label>
+                               <textarea 
+                                  v-model="data.core.power_system.price"
+                                  class="w-full bg-primary/5 border border-primary/20 rounded-lg text-gray-300 text-sm p-4 focus:outline-none focus:border-primary/40 min-h-[80px] resize-none"
+                                  placeholder="获得力量必须付出的具体代价..."
+                               />
                            </div>
                        </div>
                    </div>
                 </div>
             </div>
+
+             <!-- Atmosphere Content -->
+             <div v-if="selection.type === 'ATMOSPHERE'" class="w-full max-w-4xl px-6 md:px-8 py-10 pb-32 animate-fade-in">
+                <div class="flex items-center gap-2 text-text-secondary text-xs mb-6">
+                    <span>世界观</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span> <span class="text-white">氛围与风格</span>
+                </div>
+                <div class="mb-8 border-b border-surface-highlight pb-6">
+                   <h1 class="text-3xl md:text-4xl font-black text-white">氛围渲染</h1>
+                </div>
+                <div class="space-y-6">
+                    <div class="section-card">
+                        <div class="section-header border-b border-white/5 bg-gradient-to-r from-surface-highlight/10 to-transparent px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary">brush</span>
+                                <h3 class="text-white font-bold text-lg">视觉风格 (Visual Style)</h3>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <textarea 
+                               v-model="data.atmosphere.visual_style"
+                               class="w-full bg-surface-highlight/10 backdrop-blur-sm border border-white/10 rounded-lg text-gray-300 text-sm leading-relaxed p-4 focus:outline-none focus:border-primary/50 focus:bg-surface-highlight/20 min-h-[100px] resize-none"
+                               placeholder="描述世界的美学色彩、建筑风格、环境氛围..."
+                            />
+                        </div>
+                    </div>
+                    <div class="section-card">
+                        <div class="section-header border-b border-white/5 bg-gradient-to-r from-surface-highlight/10 to-transparent px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary">sensors</span>
+                                <h3 class="text-white font-bold text-lg">感官元素 (Sensory Elements)</h3>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div v-for="(element, idx) in data.atmosphere.sensory_elements" :key="idx" class="flex items-center gap-2 mb-2 group/entry">
+                                <span class="text-primary text-xs w-6">{{ idx + 1 }}</span>
+                                <input 
+                                   v-model="data.atmosphere.sensory_elements[idx]"
+                                   class="flex-1 bg-surface-highlight/10 rounded px-3 py-2 text-sm text-white focus:outline-none focus:bg-surface-highlight/20"
+                                   placeholder="例如：空气中飘荡的机油味..."
+                                />
+                                <button @click="data.atmosphere.sensory_elements.splice(idx, 1)" class="opacity-0 group-hover/entry:opacity-100 text-text-secondary hover:text-red-500">
+                                   <span class="material-symbols-outlined text-sm">close</span>
+                                </button>
+                            </div>
+                            <button @click="data.atmosphere.sensory_elements.push('')" class="text-primary hover:text-white text-[10px] mt-2 font-bold">+ 添加感官细节</button>
+                        </div>
+                    </div>
+                </div>
+             </div>
+
+             <!-- Plot Engine Content -->
+             <div v-if="selection.type === 'PLOT'" class="w-full max-w-4xl px-6 md:px-8 py-10 pb-32 animate-fade-in">
+                <div class="flex items-center gap-2 text-text-secondary text-xs mb-6">
+                    <span>世界观</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span> <span class="text-white">剧情引擎</span>
+                </div>
+                <div class="mb-8 border-b border-surface-highlight pb-6 flex justify-between items-end">
+                   <h1 class="text-3xl md:text-4xl font-black text-white">剧情发动机</h1>
+                   <button 
+                      @click="changeView(ViewState.RUNNING, RunningScenario.OUTLINE_GEN)"
+                      class="flex items-center gap-2 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-lg px-6 py-2 text-sm font-bold transition-all hover:scale-105"
+                   >
+                      <span class="material-symbols-outlined">auto_mode</span>
+                      点火！生成章节大纲
+                   </button>
+                </div>
+                <div class="space-y-6">
+                    <div class="section-card border-l-4 border-primary">
+                        <div class="section-header border-b border-white/5 bg-gradient-to-r from-primary/10 to-transparent px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary">play_circle</span>
+                                <h3 class="text-white font-bold text-lg text-primary">开端事件 (Inciting Incident)</h3>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <textarea 
+                               v-model="data.plot_engine.inciting_incident"
+                               class="w-full bg-primary/5 border border-primary/20 rounded-lg text-gray-300 text-sm leading-relaxed p-4 focus:outline-none focus:border-primary/50 min-h-[100px]"
+                               placeholder="打破现状、迫使主角行动的第一个重大事件..."
+                            />
+                        </div>
+                    </div>
+                    <div class="section-card border-l-4 border-red-500">
+                        <div class="section-header border-b border-white/5 bg-gradient-to-r from-red-500/10 to-transparent px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-red-500">swords</span>
+                                <h3 class="text-white font-bold text-lg text-red-400">核心矛盾 (Central Conflict)</h3>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <textarea 
+                               v-model="data.plot_engine.central_conflict"
+                               class="w-full bg-red-500/5 border border-red-500/20 rounded-lg text-gray-300 text-sm leading-relaxed p-4 focus:outline-none focus:border-red-500/50 min-h-[100px]"
+                               placeholder="驱动故事长期发展的主要对抗或矛盾..."
+                            />
+                        </div>
+                    </div>
+                </div>
+             </div>
 
             <!-- Geography Content -->
             <div v-if="selection.type === 'GEO'" class="w-full max-w-4xl px-6 md:px-8 py-10 pb-32 animate-fade-in">
@@ -353,16 +501,16 @@ const onBack = () => {
                                placeholder="地点名称"
                             />
                             <input 
-                               v-model="loc.type"
+                               v-model="loc.tag"
                                class="bg-primary/10 text-xs font-bold text-primary px-3 py-1 rounded-full inline-block focus:outline-none border border-primary/30"
-                               placeholder="类型"
+                               placeholder="地点标签 (如: 绝望源头)"
                             />
                         </div>
                         <div class="p-6">
                             <textarea 
-                               v-model="loc.desc"
+                               v-model="loc.scenery"
                                class="w-full bg-transparent text-gray-300 text-sm leading-relaxed focus:outline-none min-h-[80px] resize-none custom-scrollbar"
-                               placeholder="描述该地点的地貌、气候和人文特征..."
+                               placeholder="描述该地点的场景特征、地貌、气候..."
                             />
                         </div>
                         <button 
@@ -375,47 +523,47 @@ const onBack = () => {
                 </div>
             </div>
 
-            <!-- Organization Content -->
-            <div v-else-if="selection.type === 'ORG'" class="w-full max-w-4xl px-6 md:px-8 py-10 pb-32 animate-fade-in">
-                <div class="breadcrumb">
-                    <span>世界观</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span> <span class="text-white">组织势力</span>
+            <!-- Forces Content -->
+            <div v-else-if="selection.type === 'FORCE'" class="w-full max-w-4xl px-6 md:px-8 py-10 pb-32 animate-fade-in">
+                <div class="breadcrumb flex items-center gap-2 text-text-secondary text-xs mb-6">
+                    <span>世界观</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span> <span class="text-white">势力与派系</span>
                 </div>
-                <div class="page-title-row">
-                   <h1 class="text-3xl md:text-4xl font-black text-white">组织架构</h1>
-                   <button @click="addOrganization" class="flex items-center gap-2 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-lg px-4 py-2 text-sm font-bold transition-colors">
-                      <span class="material-symbols-outlined text-lg">add_circle</span> 新增
+                <div class="page-title-row flex justify-between items-end mb-8 border-b border-surface-highlight pb-6">
+                   <h1 class="text-3xl md:text-4xl font-black text-white">势力谱系</h1>
+                   <button @click="addForce" class="flex items-center gap-2 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-lg px-4 py-2 text-sm font-bold transition-colors">
+                      <span class="material-symbols-outlined text-lg">add_circle</span> 新增势力
                    </button>
                 </div>
                  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div v-for="org in data.organizations" :key="org.id" class="bg-surface-dark/80 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-primary/30 hover:shadow-[0_0_20px_rgba(99,102,241,0.1)] transition-all duration-300 group relative">
+                    <div v-for="force in data.forces" :key="force.id" class="bg-surface-dark/80 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-primary/30 hover:shadow-[0_0_20px_rgba(99,102,241,0.1)] transition-all duration-300 group relative">
                         <div class="px-6 py-4 border-b border-white/10 bg-gradient-to-r from-surface-highlight/30 to-surface-highlight/10">
                             <div class="flex gap-3 items-center mb-3">
                                 <input 
-                                   v-model="org.name"
+                                   v-model="force.name"
                                    class="bg-transparent text-xl font-bold text-white flex-1 focus:outline-none"
-                                   placeholder="组织名称"
+                                   placeholder="势力名称"
                                 />
-                                <select v-model="org.allegiance" class="bg-surface-highlight/50 text-xs text-white rounded-full px-3 py-1 outline-none border border-white/10 hover:border-primary/50 transition-colors">
-                                    <option value="Ally">盟友</option>
-                                    <option value="Rival">敌对</option>
-                                    <option value="Neutral">中立</option>
+                                <select v-model="force.role" class="bg-surface-highlight/50 text-[10px] text-white rounded-full px-3 py-1 outline-none border border-white/10 hover:border-primary/50 transition-colors uppercase font-bold tracking-wider">
+                                    <option value="Dominator">统治者</option>
+                                    <option value="Rebel">反抗者</option>
+                                    <option value="Shadow">中间势力</option>
                                 </select>
                             </div>
                             <input 
-                               v-model="org.type"
-                               class="bg-primary/10 text-xs font-bold text-primary px-3 py-1 rounded-full inline-block focus:outline-none border border-primary/30"
-                               placeholder="类型"
+                               v-model="force.asset"
+                               class="bg-primary/10 text-[10px] font-bold text-primary px-3 py-1 rounded-full inline-block focus:outline-none border border-primary/30 uppercase tracking-widest"
+                               placeholder="掌握的核心资产 (资源/钥匙)"
                             />
                         </div>
                         <div class="p-6">
                             <textarea 
-                               v-model="org.desc"
+                               v-model="force.ideology"
                                class="w-full bg-transparent text-gray-300 text-sm leading-relaxed focus:outline-none min-h-[80px] resize-none custom-scrollbar"
-                               placeholder="描述该组织的宗旨和影响力..."
+                               placeholder="势力的核心宗旨、信条、行事逻辑..."
                             />
                         </div>
                         <button 
-                           @click="deleteOrganization(org.id)"
+                           @click="deleteForce(force.id)"
                            class="absolute top-4 right-4 opacity-0 text-text-secondary hover:text-red-400 transition-all p-2 group-hover:opacity-100 bg-surface-dark/80 rounded-lg"
                         >
                             <span class="material-symbols-outlined text-lg">delete</span>
@@ -424,19 +572,19 @@ const onBack = () => {
                 </div>
             </div>
 
-            <!-- Key Items Content -->
+            <!-- Key Objects Content -->
             <div v-else-if="selection.type === 'ITEM'" class="w-full max-w-4xl px-6 md:px-8 py-10 pb-32 animate-fade-in">
-                <div class="breadcrumb">
-                    <span>世界观</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span> <span class="text-white">关键物品</span>
+                <div class="breadcrumb flex items-center gap-2 text-text-secondary text-xs mb-6">
+                    <span>世界观</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span> <span class="text-white">关键物品与法宝</span>
                 </div>
-                <div class="page-title-row">
-                   <h1 class="text-3xl md:text-4xl font-black text-white">关键物品</h1>
-                   <button @click="addKeyItem" class="flex items-center gap-2 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-lg px-4 py-2 text-sm font-bold transition-colors">
-                      <span class="material-symbols-outlined text-lg">add_circle</span> 新增
+                <div class="page-title-row flex justify-between items-end mb-8 border-b border-surface-highlight pb-6">
+                   <h1 class="text-3xl md:text-4xl font-black text-white">万物志</h1>
+                   <button @click="addKeyObject" class="flex items-center gap-2 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-lg px-4 py-2 text-sm font-bold transition-colors">
+                      <span class="material-symbols-outlined text-lg">add_circle</span> 新增物品
                    </button>
                 </div>
                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div v-for="item in data.key_items" :key="item.id" class="bg-surface-dark/80 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-primary/30 hover:shadow-[0_0_20px_rgba(99,102,241,0.1)] transition-all duration-300 group relative">
+                    <div v-for="item in data.key_objects" :key="item.id" class="bg-surface-dark/80 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-primary/30 hover:shadow-[0_0_20px_rgba(99,102,241,0.1)] transition-all duration-300 group relative">
                         <div class="px-6 py-4 border-b border-white/10 bg-gradient-to-r from-surface-highlight/30 to-surface-highlight/10">
                             <input 
                                v-model="item.name"
@@ -444,20 +592,20 @@ const onBack = () => {
                                placeholder="物品名称"
                             />
                             <input 
-                               v-model="item.type"
-                               class="bg-primary/10 text-xs font-bold text-primary px-3 py-1 rounded-full inline-block focus:outline-none border border-primary/30"
-                               placeholder="类型"
+                               v-model="item.form"
+                               class="bg-primary/10 text-[10px] font-black text-primary px-3 py-1 rounded-full inline-block focus:outline-none border border-primary/30 uppercase tracking-widest"
+                               placeholder="物理形态 (例: 碧绿色珠子)"
                             />
                         </div>
                         <div class="p-6">
                             <textarea 
-                               v-model="item.function"
+                               v-model="item.significance"
                                class="w-full bg-transparent text-gray-300 text-sm leading-relaxed focus:outline-none min-h-[80px] resize-none custom-scrollbar"
-                               placeholder="描述该物品的功能或剧情作用..."
+                               placeholder="描述该物品的功能或剧情重要性..."
                             />
                         </div>
                         <button 
-                           @click="deleteKeyItem(item.id)"
+                           @click="deleteKeyObject(item.id)"
                            class="absolute top-4 right-4 opacity-0 text-text-secondary hover:text-red-400 transition-all p-2 group-hover:opacity-100 bg-surface-dark/80 rounded-lg"
                         >
                             <span class="material-symbols-outlined text-lg">delete</span>
@@ -470,7 +618,7 @@ const onBack = () => {
             <div v-else-if="selection.type === 'CHAR' && selection.id" class="w-full max-w-4xl px-6 md:px-8 py-10 pb-32 animate-fade-in">
                 <template v-for="char in [data.characters.find(c => c.id === selection.id)]" :key="char?.id">
                 <div v-if="char">
-                     <div class="breadcrumb">
+                     <div class="breadcrumb flex items-center gap-2 text-text-secondary text-xs mb-6">
                          <span>世界观</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span>
                          <span>角色</span> <span class="material-symbols-outlined text-[10px]">chevron_right</span>
                          <span class="text-white">{{ char.name }}</span>
@@ -479,10 +627,13 @@ const onBack = () => {
                      <!-- Header -->
                      <div class="flex flex-col md:flex-row justify-between items-start mb-10 border-b border-surface-highlight pb-6 gap-6">
                          <div class="flex flex-col sm:flex-row gap-6 w-full">
-                             <div class="bg-center bg-no-repeat bg-cover rounded-xl w-24 h-32 shadow-lg border-2 border-white/10 hover:border-primary/50 shrink-0 mx-auto sm:mx-0 relative transition-all duration-300 hover:scale-105 hover:shadow-[0_0_20px_rgba(99,102,241,0.3)]">
-                                <div class="w-full h-full bg-surface-dark/50 flex items-center justify-center text-xs text-secondary p-1 text-center overflow-hidden">
-                                     <span class="text-[10px] text-white/50">{{ char.avatar_keywords || 'No Prompt' }}</span>
+                             <div class="bg-center bg-no-repeat bg-cover rounded-xl w-24 h-32 shadow-lg border-2 border-white/10 hover:border-primary/50 shrink-0 mx-auto sm:mx-0 relative transition-all duration-300 hover:scale-105 hover:shadow-[0_0_20px_rgba(99,102,241,0.3)] group/avatar overflow-hidden">
+                                <div class="w-full h-full bg-surface-dark/50 flex flex-col items-center justify-center p-2 text-center overflow-hidden">
+                                     <span class="text-[8px] text-white/40 leading-tight">{{ char.avatar_prompt || '未设置原画描述' }}</span>
                                 </div>
+                                <button class="absolute inset-0 bg-primary/40 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-white">image</span>
+                                </button>
                              </div>
                              <div class="flex flex-col pt-1 w-full">
                                  <div class="flex flex-wrap items-center gap-3 mb-2">
@@ -490,20 +641,19 @@ const onBack = () => {
                                         v-model="char.name"
                                         class="bg-transparent text-3xl md:text-4xl font-black text-white w-auto focus:outline-none border-b border-transparent hover:border-surface-highlight focus:border-primary transition-colors max-w-full md:max-w-[300px]" 
                                      />
-                                     <input 
-                                        v-model="char.role"
-                                        class="px-2 py-0.5 rounded text-xs font-bold bg-primary/20 text-primary border border-primary/30 w-24 text-center focus:outline-none" 
-                                     />
+                                     <div class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest bg-primary/20 text-primary border border-primary/30">
+                                         ARCHETYPE
+                                     </div>
                                  </div>
                                  <input 
                                     v-model="char.archetype"
-                                    class="bg-transparent text-text-secondary text-sm font-bold w-full focus:outline-none mb-1"
-                                    placeholder="角色原型 (如: 流浪黑客)"
+                                    class="bg-transparent text-primary text-sm font-bold w-full focus:outline-none mb-1"
+                                    placeholder="角色原型 (如: 狂傲的复仇修罗)"
                                  />
-                                 <textarea 
-                                    v-model="char.goal"
-                                    class="bg-transparent text-text-secondary/80 text-xs italic leading-relaxed w-full focus:outline-none resize-none h-10"
-                                    placeholder="核心诉求..."
+                                 <input 
+                                    v-model="char.signature_ability"
+                                    class="bg-transparent text-red-400 text-xs font-bold leading-relaxed w-full focus:outline-none"
+                                    placeholder="核心招式/能力 (如: 【邪神诀·陨月】)"
                                  />
                              </div>
                          </div>
@@ -516,73 +666,56 @@ const onBack = () => {
                                  重置
                              </button>
                              <button 
-                                @click="changeView(ViewState.RUNNING, RunningScenario.OUTLINE_GEN)" 
+                                @click="saveWorld"
                                 class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white text-sm font-bold px-6 py-2 rounded-lg transition-colors shadow-glow hover:shadow-lg"
                              >
-                                <span class="material-symbols-outlined text-lg">check_circle</span> 
-                                生成大纲
+                                <span class="material-symbols-outlined text-lg">save</span> 
+                                保存
                              </button>
                          </div>
                      </div>
     
                      <!-- Sections -->
                      <div class="space-y-6">
-                         <div class="section-card">
-                             <div class="section-header">
+                         <!-- Psychology -->
+                         <div class="section-card border-l-4 border-primary">
+                             <div class="section-header border-b border-white/5 bg-gradient-to-r from-primary/10 to-transparent px-6 py-4">
                                  <div class="flex items-center gap-2">
-                                     <span class="material-symbols-outlined text-primary">fingerprint</span>
-                                     <h3 class="text-white font-bold text-lg">背景故事</h3>
+                                     <span class="material-symbols-outlined text-primary">psychology</span>
+                                     <h3 class="text-white font-bold text-lg">内心世界 (Psychology)</h3>
                                  </div>
+                             </div>
+                             <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                                 <div>
+                                     <label class="text-[10px] text-text-secondary font-bold uppercase mb-2 block tracking-widest">表面目标 (Surface Goal)</label>
+                                     <textarea v-model="char.psychology.surface_goal" class="w-full bg-surface-highlight/10 rounded-lg p-3 text-sm text-gray-300 focus:outline-none focus:bg-surface-highlight/20 h-24 resize-none"></textarea>
+                                 </div>
+                                 <div class="border-l border-white/5 pl-6">
+                                     <label class="text-[10px] text-primary font-bold uppercase mb-2 block tracking-widest">真实欲望 (True Desire)</label>
+                                     <textarea v-model="char.psychology.true_desire" class="w-full bg-primary/5 rounded-lg p-3 text-sm text-gray-300 focus:outline-none focus:bg-primary/10 h-24 resize-none"></textarea>
+                                 </div>
+                                 <div class="border-l border-white/5 pl-6">
+                                     <label class="text-[10px] text-red-400 font-bold uppercase mb-2 block tracking-widest">深层恐惧 (Fear)</label>
+                                     <textarea v-model="char.psychology.fear" class="w-full bg-red-400/5 rounded-lg p-3 text-sm text-gray-300 focus:outline-none focus:bg-red-400/10 h-24 resize-none"></textarea>
+                                 </div>
+                             </div>
+                         </div>
+
+                         <!-- Avatar Prompt -->
+                         <div class="section-card">
+                             <div class="section-header border-b border-white/5 px-6 py-4 flex justify-between items-center">
+                                 <div class="flex items-center gap-2">
+                                     <span class="material-symbols-outlined text-primary">image_search</span>
+                                     <h3 class="text-white font-bold text-lg">角色原画描述词 (Avatar Prompt)</h3>
+                                 </div>
+                                 <button class="btn-xs-primary">生成图片</button>
                              </div>
                              <div class="p-6">
                                  <textarea 
-                                    v-model="char.background"
-                                    class="w-full bg-surface-highlight/10 backdrop-blur-sm border border-white/10 rounded-lg text-gray-300 text-base leading-relaxed focus:outline-none focus:border-primary/50 focus:bg-surface-highlight/20 min-h-[100px] p-4 resize-none custom-scrollbar transition-all duration-200"
-                                    placeholder="输入角色的详细背景故事..."
+                                    v-model="char.avatar_prompt"
+                                    class="w-full bg-surface-highlight/10 backdrop-blur-sm border border-white/10 rounded-lg text-gray-300 text-sm leading-relaxed focus:outline-none p-4 min-h-[80px] resize-none"
+                                    placeholder="用于生成角色原画的详细描述语..."
                                  />
-                             </div>
-                         </div>
-                         <!-- Personality and Skills -->
-                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                             <!-- Personality -->
-                              <div class="bg-surface-dark/80 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-primary/30 transition-all duration-300">
-                                  <div class="px-6 py-4 border-b border-white/10 bg-gradient-to-r from-surface-highlight/30 to-surface-highlight/10 flex justify-between items-center">
-                                      <div class="flex items-center gap-2">
-                                          <span class="material-symbols-outlined text-primary text-xl">psychology</span>
-                                          <h3 class="text-white font-bold text-base">性格标签</h3>
-                                      </div>
-                                      <button @click="char.personality_tags.push('')" class="text-primary hover:text-white text-xs flex items-center justify-center size-7 bg-surface-highlight/50 hover:bg-surface-highlight rounded-full transition-all duration-200 hover:scale-110">
-                                        <span class="material-symbols-outlined text-[16px]">add</span>
-                                      </button>
-                                  </div>
-                                  <div class="p-6">
-                                       <div class="flex flex-wrap gap-2">
-                                           <div v-for="(tag, i) in char.personality_tags" :key="i" class="flex items-center bg-surface-highlight/80 backdrop-blur-sm rounded-full px-3 py-1.5 text-sm border border-white/10 hover:border-primary/50 hover:bg-surface-highlight transition-all duration-200 hover:scale-105">
-                                               <input v-model="char.personality_tags[i]" class="bg-transparent w-16 focus:w-24 focus:outline-none text-center text-white" />
-                                               <button @click="char.personality_tags.splice(i, 1)" class="ml-1 text-text-secondary hover:text-red-400 transition-colors">×</button>
-                                           </div>
-                                       </div>
-                                  </div>
-                             </div>
-                                                          <!-- Skills -->
-                               <div class="bg-surface-dark/80 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-primary/30 transition-all duration-300">
-                                  <div class="px-6 py-4 border-b border-white/10 bg-gradient-to-r from-surface-highlight/30 to-surface-highlight/10 flex justify-between items-center">
-                                      <div class="flex items-center gap-2">
-                                          <span class="material-symbols-outlined text-primary text-xl">handyman</span>
-                                          <h3 class="text-white font-bold text-base">技能特长</h3>
-                                      </div>
-                                      <button @click="char.skills.push('')" class="text-primary hover:text-white text-xs flex items-center justify-center size-7 bg-surface-highlight/50 hover:bg-surface-highlight rounded-full transition-all duration-200 hover:scale-110">
-                                        <span class="material-symbols-outlined text-[16px]">add</span>
-                                      </button>
-                                  </div>
-                                  <div class="p-6">
-                                       <div class="flex flex-wrap gap-2">
-                                           <div v-for="(skill, i) in char.skills" :key="i" class="flex items-center bg-surface-highlight/80 backdrop-blur-sm rounded-full px-3 py-1.5 text-sm border border-white/10 hover:border-primary/50 hover:bg-surface-highlight transition-all duration-200 hover:scale-105">
-                                               <input v-model="char.skills[i]" class="bg-transparent w-16 focus:w-24 focus:outline-none text-center text-white" />
-                                               <button @click="char.skills.splice(i, 1)" class="ml-1 text-text-secondary hover:text-red-400 transition-colors">×</button>
-                                           </div>
-                                       </div>
-                                  </div>
                              </div>
                          </div>
                      </div>

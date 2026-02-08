@@ -8,7 +8,6 @@ public class ChapterVersion {
     private String content;
     private String summary;
     private Integer versionNumber;
-    private Long plannerVersionId;
     private LocalDateTime createdAt;
 
     public Long getId() {
@@ -49,14 +48,6 @@ public class ChapterVersion {
 
     public void setVersionNumber(Integer versionNumber) {
         this.versionNumber = versionNumber;
-    }
-
-    public Long getPlannerVersionId() {
-        return plannerVersionId;
-    }
-
-    public void setPlannerVersionId(Long plannerVersionId) {
-        this.plannerVersionId = plannerVersionId;
     }
 
     public LocalDateTime getCreatedAt() {

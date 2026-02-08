@@ -1,7 +1,7 @@
 package com.novelos.controller;
 
-import com.novelos.entity.PlannerVersion;
 import com.novelos.entity.Project;
+import com.novelos.entity.WorldSetting;
 import com.novelos.service.ProjectService;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,32 +34,58 @@ public class ProjectController {
         return projectService.getProject(id);
     }
 
-    // 生成世界观 (新接口)
+    /**
+     * 生成世界观 (同步接口)
+     */
     @PostMapping("/{id}/plan/generate-world")
-    public PlannerVersion generateWorld(@PathVariable Long id, @RequestBody Map<String, String> body) {
+    public WorldSetting generateWorld(@PathVariable Long id, @RequestBody Map<String, String> body) {
         return projectService.generateWorld(id, body.get("idea"));
     }
 
-    // 生成章节大纲 (新接口)
+    /**
+     * 生成章节大纲 (同步接口)
+     */
     @PostMapping("/{id}/plan/generate-outline")
-    public PlannerVersion generateOutline(@PathVariable Long id) {
+    public String generateOutline(@PathVariable Long id) {
         return projectService.generateOutline(id);
     }
 
-    // 向后兼容的接口,默认调用 generateWorld
-    @PostMapping("/{id}/plan/generate")
-    public PlannerVersion generatePlan(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        return projectService.generateWorld(id, body.get("idea"));
-    }
-
+    /**
+     * 确认世界观版本
+     */
     @PostMapping("/{id}/plan/confirm")
     public void confirmPlan(@PathVariable Long id, @RequestBody Map<String, Long> body) {
         projectService.confirmPlan(id, body.get("versionId"));
     }
 
+    /**
+     * 保存大纲结构 (Volumes & Chapters)
+     */
     @PostMapping("/{id}/structure")
-    public void saveStructure(@PathVariable Long id, @RequestBody List<Map<String, Object>> volumes) {
-        projectService.saveStructure(id, volumes);
+    public void saveStructure(@PathVariable Long id, @RequestBody Object body) {
+        List<Map<String, Object>> volumes = null;
+        if (body instanceof List) {
+            volumes = (List<Map<String, Object>>) body;
+        } else if (body instanceof Map) {
+            volumes = (List<Map<String, Object>>) ((Map<?, ?>) body).get("volumes");
+        }
+
+        if (volumes != null) {
+            projectService.saveStructure(id, volumes);
+        }
+    }
+
+    /**
+     * 保存世界观设定 (新结构)
+     */
+    @PostMapping("/{id}/world-settings")
+    public void saveWorldSettings(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        try {
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(body);
+            projectService.saveWorldSetting(id, json);
+        } catch (Exception e) {
+            throw new RuntimeException("Save world settings failed", e);
+        }
     }
 
     @PostMapping("/{id}/start")

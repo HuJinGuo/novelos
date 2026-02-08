@@ -1,13 +1,23 @@
 package com.novelos.entity;
 
+import lombok.Data;
+
+@Data
 public class Chapter {
     private Long id;
     private Long volumeId;
     private String title;
-    // DRAFT, REVIEWING, APPROVED, REJECTED
     private String status;
     private Long currentVersionId;
     private Integer orderIdx;
+
+    private String summary;
+    private String events;
+    private String characterIds;
+    private String locationIds;
+    private String emotionalCurve;
+    private String foreshadowing;
+    private Integer wordCount;
 
     public Long getId() {
         return id;
@@ -55,5 +65,61 @@ public class Chapter {
 
     public void setOrderIdx(Integer orderIdx) {
         this.orderIdx = orderIdx;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
+    public void setSummary(String summary) {
+        this.summary = summary;
+    }
+
+    public String getEvents() {
+        return events;
+    }
+
+    public void setEvents(String events) {
+        this.events = events;
+    }
+
+    public String getCharacterIds() {
+        return characterIds;
+    }
+
+    public void setCharacterIds(String characterIds) {
+        this.characterIds = characterIds;
+    }
+
+    public String getLocationIds() {
+        return locationIds;
+    }
+
+    public void setLocationIds(String locationIds) {
+        this.locationIds = locationIds;
+    }
+
+    public String getEmotionalCurve() {
+        return emotionalCurve;
+    }
+
+    public void setEmotionalCurve(String emotionalCurve) {
+        this.emotionalCurve = emotionalCurve;
+    }
+
+    public String getForeshadowing() {
+        return foreshadowing;
+    }
+
+    public void setForeshadowing(String foreshadowing) {
+        this.foreshadowing = foreshadowing;
+    }
+
+    public Integer getWordCount() {
+        return wordCount;
+    }
+
+    public void setWordCount(Integer wordCount) {
+        this.wordCount = wordCount;
     }
 }
